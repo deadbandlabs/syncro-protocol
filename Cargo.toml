@@ -1,0 +1,19 @@
+[package]
+name = "syncro-protocol"
+version = "0.8.0"
+edition = "2024"
+rust-version = "1.88"
+license = "GPL-2.0-or-later"
+description = "Shared HID wire format between the Syncro SimHub plugin (host) and USB shifter device."
+repository = "https://git.dbl.sh/deadbandinc/syncro-protocol"
+
+# no_std + zero deps so any consumer (device firmware, the SimHub plugin's
+# cdylib) pulls in the exact same encode/decode. Don't add deps here.
+[lib]
+
+# Small + abort-on-panic for the embedded consumer; harmless for host consumers.
+[profile.release]
+opt-level = "z"
+lto = true
+panic = "abort"
+strip = true

@@ -1,0 +1,58 @@
+# CI for syncro-protocol
+---
+name: CI
+
+"on":
+  push:
+    branches:
+      - main
+      - "release/*"
+      - "dev/**"
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Cache Nix store
+        uses: actions/cache@v4
+        with:
+          path: |
+            /nix
+            ~/.cache/nix
+          key: nix-${{ hashFiles('flake.lock') }}
+          restore-keys: nix-
+
+      - name: Set up Nix environment
+        uses: deadbandlabs/dbl-buildroot/.github/actions/setup-nix@f197a3d1c3330bb924616c0d6a67f4244ab00d05
+        with:
+          max-jobs: '4'
+          cores: '0'
+          cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          github-external-token: ${{ secrets.GH_PUBLIC_TOKEN }}
+
+      - name: cargo fmt
+        run: |
+          nix develop --command \
+            cargo fmt --all -- --check
+
+      - name: cargo clippy
+        run: |
+          nix develop --command \
+            cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: cargo test
+        run: |
+          nix develop --command \
+            cargo test --workspace
+
+      - name: cargo doc
+        run: |
+          nix develop --command \
+            cargo doc --workspace --no-deps
+        env:
+          RUSTDOCFLAGS: "-D warnings"
